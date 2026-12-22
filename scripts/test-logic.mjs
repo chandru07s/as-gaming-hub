@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { getPriceRupees, getExtendRupees, PRICES, playerOptions, maxControllers } from '../lib/pricing.js';
 import { istDateString, istMoment, addDays, isValidDateString, rupees } from '../lib/time.js';
 import { monthRange, isValidMonth, summarize } from '../lib/reports.js';
+import { cleanPhone, isPhone, cleanEmail, isEmail, cleanName, isName, passwordProblem } from '../lib/validate.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n += 1; console.log('PASS', name); };
@@ -97,6 +98,19 @@ ok('report summary splits online/counter and ignores refunds', () => {
   assert.equal(s.byType.PS2.paise, 9900);
   assert.equal(s.days.length, 2);
   assert.equal(s.days[0].date, '2026-12-11'); // newest first
+});
+
+
+ok('account input checks: phone, email, name, password', () => {
+  assert.equal(cleanPhone('+91 98765-43210'), '9876543210');
+  assert.equal(cleanPhone('09876543210'), '9876543210');
+  assert.ok(isPhone('9876543210') && !isPhone('1234567890') && !isPhone('98765'));
+  assert.equal(cleanEmail('  Ravi@Example.COM '), 'ravi@example.com');
+  assert.ok(isEmail('a@b.co') && !isEmail('a@b') && !isEmail('a b@c.com') && !isEmail('plain'));
+  assert.equal(cleanName('  Ravi   Kumar '), 'Ravi Kumar');
+  assert.ok(isName('Al') && !isName('A') && !isName('x'.repeat(61)));
+  assert.equal(passwordProblem('12345678'), '');
+  assert.ok(passwordProblem('short') && passwordProblem('') && passwordProblem(undefined));
 });
 
 console.log(`\n${n} logic checks passed`);

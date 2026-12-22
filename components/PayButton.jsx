@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { SHOP } from '@/lib/config';
 
 function loadCheckoutScript() {
@@ -32,6 +33,10 @@ export default function PayButton({ booking, ready, rupees, onSuccess, onFailure
         body: JSON.stringify(booking),
       });
       const order = await res.json();
+      if (res.status === 401) {
+        window.location.assign('/login?next=/'); // login expired: sign in again, then book
+        return;
+      }
       if (!res.ok) {
         onFailure?.();
         throw new Error(order.error || 'Could not start payment.');
@@ -119,12 +124,14 @@ export default function PayButton({ booking, ready, rupees, onSuccess, onFailure
 
   return (
     <div>
-      <button className="btn block" onClick={pay} disabled={busy || !ready}>
-        {busy ? 'Please wait…' : `Pay ₹${rupees} & lock my slot`}
-      </button>
+      <div className="pay-glow">
+        <button className="btn block" onClick={pay} disabled={busy || !ready}>
+          {busy ? 'Please wait…' : `Pay ₹${rupees} & lock my slot`}
+        </button>
+      </div>
       {msg && <div className="notice bad" style={{ marginTop: '.75rem' }}>{msg}</div>}
 
-      {demo && (
+      {demo && typeof document !== 'undefined' && createPortal(
         <div className="modal-back" role="dialog" aria-modal="true" aria-label="Demo payment">
           <div className="modal">
             <span className="badge violet">DEMO PAYMENT</span>
@@ -138,7 +145,8 @@ export default function PayButton({ booking, ready, rupees, onSuccess, onFailure
             </button>
             <button className="btn ghost block" onClick={demoCancel} disabled={demoBusy}>Cancel</button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

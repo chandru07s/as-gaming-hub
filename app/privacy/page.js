@@ -11,7 +11,8 @@ export default function Privacy() {
 
         <h2>What we collect</h2>
         <ul>
-          <li>Your name and mobile number, so we can identify your booking and contact you about it.</li>
+          <li>Your name, email address and mobile number, when you create an account, so we can identify your booking and contact you about it.</li>
+          <li>Your password, which we never store as plain text. Only a scrambled (hashed) version is kept, so nobody, including us, can read it.</li>
           <li>Booking details: console, date, time, number of players and amount paid.</li>
         </ul>
 

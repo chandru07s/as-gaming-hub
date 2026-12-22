@@ -1,0 +1,1 @@
+FONT: Inter (Rasmus Andersson), SIL Open Font License 1.1, subset to Latin for speed. Free to use and share.

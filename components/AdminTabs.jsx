@@ -14,6 +14,7 @@ export default function AdminTabs({ active }) {
       <div className="tabs" style={{ margin: 0 }}>
         <Link href="/admin" className={active === 'today' ? 'active' : ''}>Bookings</Link>
         <Link href="/admin/reports" className={active === 'reports' ? 'active' : ''}>Reports</Link>
+        <Link href="/admin/customers" className={active === 'customers' ? 'active' : ''}>Customers</Link>
       </div>
       <span className="spacer" />
       <button className="btn ghost sm" onClick={logout}>Log out</button>

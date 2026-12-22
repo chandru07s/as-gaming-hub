@@ -2,6 +2,8 @@ import './globals.css';
 import Link from 'next/link';
 import { SHOP } from '@/lib/config';
 import { isDemoMode } from '@/lib/mode';
+import { currentUser } from '@/lib/session';
+import LogoutButton from '@/components/LogoutButton';
 
 export const metadata = {
   title: `${SHOP.name} | Book your gaming slot`,
@@ -11,11 +13,12 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#060914',
+  themeColor: '#050816',
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
   const demo = isDemoMode();
+  const user = await currentUser();
   return (
     <html lang="en">
       <body>
@@ -27,7 +30,7 @@ export default function RootLayout({ children }) {
         <header className="site-header">
           <div className="inner">
             <Link href="/" className="brand">
-              <span className="logo">A&amp;S</span>
+              <span className="logo-wrap"><span className="logo">A&amp;S</span></span>
               <span>
                 <div className="brand-name">{SHOP.name}</div>
                 <div className="brand-tag">{SHOP.tagline}</div>
@@ -35,7 +38,18 @@ export default function RootLayout({ children }) {
             </Link>
             <nav>
               <Link href="/">Book</Link>
-              <Link href="/contact">Contact</Link>
+              {user ? (
+                <>
+                  <Link href="/account">My bookings</Link>
+                  <LogoutButton />
+                </>
+              ) : (
+                <>
+                  <Link href="/login">Log in</Link>
+                  <Link href="/signup" className="nav-cta">Sign up</Link>
+                </>
+              )}
+              <Link href="/contact" className="nav-contact">Contact</Link>
             </nav>
           </div>
         </header>

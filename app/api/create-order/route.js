@@ -8,25 +8,30 @@ import {
   HOURS, SLOT_STEP_MIN, HOLD_MINUTES, BOOK_AHEAD_DAYS, CONSOLE_TYPES, DURATIONS,
 } from '@/lib/config';
 import { istDateString, istMoment, addDays } from '@/lib/time';
+import { currentUser } from '@/lib/session';
+import { cleanName, isName, cleanPhone, isPhone } from '@/lib/validate';
 
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
-// POST { type, players, minutes, start (ISO), name, phone, agreedToTerms }
+// POST { type, players, minutes, start (ISO), name, phone, agreedToTerms }  (customer must be logged in)
 // The server picks a free console, holds the slot, and creates the Razorpay order
 // (or a demo order when there are no real Razorpay keys).
 export async function POST(req) {
+  const user = await currentUser();
+  if (!user) return bad('Please log in to book a slot.', 401);
+
   let body;
   try { body = await req.json(); } catch { return bad('Invalid request'); }
 
   const type = body.type;
   const players = Number(body.players);
   const minutes = Number(body.minutes);
-  const name = String(body.name || '').trim();
-  const phone = String(body.phone || '').replace(/[\s-]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, '');
+  const name = cleanName(body.name);
+  const phone = cleanPhone(body.phone);
 
   if (body.agreedToTerms !== true) return bad('Please accept the no-refund policy to continue.');
-  if (name.length < 2 || name.length > 60) return bad('Please enter your name.');
-  if (!/^[6-9]\d{9}$/.test(phone)) return bad('Enter a valid 10-digit mobile number.');
+  if (!isName(name)) return bad('Please enter your name.');
+  if (!isPhone(phone)) return bad('Enter a valid 10-digit mobile number.');
   if (!CONSOLE_TYPES.includes(type) || !DURATIONS.includes(minutes)) return bad('Invalid selection.');
   if (!playerOptions(type).includes(players)) return bad('Invalid number of players.');
 
@@ -54,13 +59,15 @@ export async function POST(req) {
     // If the customer closed the payment window and is trying again, drop their own earlier
     // unpaid hold on this same time so it does not block them.
     await run(
-      `UPDATE bookings SET status = 'expired' WHERE customer_phone = ? AND status = 'pending' AND start_at = ?`,
-      [phone, startAt.toISOString()]
+      `UPDATE bookings SET status = 'expired'
+       WHERE (user_id = ? OR customer_phone = ?) AND status = 'pending' AND start_at = ?`,
+      [user.id, phone, startAt.toISOString()]
     );
 
-    // Stop one person from holding every slot: max 2 unpaid holds per phone number.
+    // Stop one person from holding every slot: max 2 unpaid holds per account (or phone number).
     const [{ n: openHolds }] = await query(
-      `SELECT COUNT(*) AS n FROM bookings WHERE customer_phone = ? AND status = 'pending'`, [phone]
+      `SELECT COUNT(*) AS n FROM bookings WHERE (user_id = ? OR customer_phone = ?) AND status = 'pending'`,
+      [user.id, phone]
     );
     if (openHolds >= 2) {
       return bad('You already have bookings waiting for payment. Please finish or wait 10 minutes.', 429);
@@ -77,10 +84,10 @@ export async function POST(req) {
     for (const c of consoles) {
       try {
         await run(
-          `INSERT INTO bookings (id, console_id, customer_name, customer_phone, players, minutes,
+          `INSERT INTO bookings (id, user_id, console_id, customer_name, customer_phone, players, minutes,
              start_at, end_at, amount_paise, status, source, payment_method, agreed_terms_at, hold_expires_at)
-           VALUES (?,?,?,?,?,?,?,?,?, 'pending','online','online', ?, ?)`,
-          [id, c.id, name, phone, players, minutes, startAt.toISOString(), endAt.toISOString(),
+           VALUES (?,?,?,?,?,?,?,?,?,?, 'pending','online','online', ?, ?)`,
+          [id, user.id, c.id, name, phone, players, minutes, startAt.toISOString(), endAt.toISOString(),
             rupees * 100, nowIso, holdUntil]
         );
         assigned = c;
