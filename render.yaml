@@ -1,0 +1,12 @@
+# Render "Blueprint": lets Render fill in the settings by itself.
+# Demo hosting only: the free plan forgets bookings when it sleeps or restarts.
+services:
+  - type: web
+    name: as-gaming-hub
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
